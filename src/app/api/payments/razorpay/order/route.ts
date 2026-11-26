@@ -9,7 +9,27 @@ export const runtime = 'nodejs'
 
 type Body = { course_id?: string; coupon_code?: string }
 
+// The central storefront is the only approved seller of these courses (₹1,499, one year).
+// Direct LMS checkout for them is disabled unless LMS_DIRECT_CHECKOUT_ENABLED=true; buyers are
+// sent to the storefront. Other LMS courses are unaffected. Existing enrollments are untouched.
+const STOREFRONT_COURSE_IDS = (process.env.STOREFRONT_COURSE_IDS || '23c9297a-a4c2-4237-baa7-244646de1662')
+  .split(',').map((v) => v.trim()).filter(Boolean)
+const STOREFRONT_CHECKOUT_URL = process.env.STOREFRONT_CHECKOUT_URL || 'https://www.peregrineacademy.in/#checkout-terminal'
+
+function storefrontRedirect(courseId?: string | null) {
+  if (!courseId || process.env.LMS_DIRECT_CHECKOUT_ENABLED === 'true') return null
+  if (!STOREFRONT_COURSE_IDS.includes(courseId)) return null
+  return NextResponse.json(
+    { error: 'This course is sold on peregrineacademy.in.', redirect_to: STOREFRONT_CHECKOUT_URL },
+    { status: 409 },
+  )
+}
+
 export async function POST(req: Request) {
+  const peek = await req.clone().json().catch(() => null) as { course_id?: string } | null
+  const redirect = storefrontRedirect(peek?.course_id?.trim())
+  if (redirect) return redirect
+
   const credentials = razorpayCredentials()
   if (!credentials) {
     return NextResponse.json({ error: 'Razorpay is not configured for this environment.' }, { status: 503 })

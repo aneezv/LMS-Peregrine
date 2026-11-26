@@ -35,20 +35,16 @@ function verifyAuthorization(authHeader: string | null): boolean {
   const token = authHeader.slice(7).trim()
   if (!token) return false
 
+  // Dedicated storefront->LMS secret only (the storefront sends LMS_API_KEY). Database service-role
+  // keys and the Reader handoff secret are never accepted as bearer tokens from another service.
   const candidates = [
     process.env.LMS_ENROLLMENT_SECRET,
     process.env.LMS_API_KEY,
-    process.env.LMS_SERVICE_ROLE_KEY,
-    process.env.BUNDLE_HANDOFF_SECRET,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-  ].filter(Boolean) as string[]
+  ].filter((v): v is string => typeof v === 'string' && v.length >= 32)
 
   if (candidates.length === 0) {
-    // If running in development without secrets set, check placeholder
-    if (process.env.NODE_ENV !== 'production' && token === 'storefront-development-handoff-secret-key-32b-min') {
-      return true
-    }
-    return false
+    // Fail closed. Development placeholder only outside production.
+    return process.env.NODE_ENV !== 'production' && token === 'storefront-development-handoff-secret-key-32b-min'
   }
 
   return candidates.some((cand) => timingSafeMatch(token, cand))
@@ -56,13 +52,15 @@ function verifyAuthorization(authHeader: string | null): boolean {
 
 async function findUserByEmail(admin: SupabaseClient, email: string) {
   const target = normalizeEmail(email)
-  for (let page = 1; page <= 5; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 50 })
+  // Supabase caps perPage at 1000; scan up to 50k users so existing customers are always found
+  // (otherwise a returning customer beyond the first page would get a failed invite + 500).
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
     if (error || !data?.users?.length) break
     for (const u of data.users) {
       if (normalizeEmail(u.email || '') === target) return u
     }
-    if (data.users.length < 50) break
+    if (data.users.length < 1000) break
   }
   return null
 }
@@ -119,7 +117,7 @@ export async function POST(req: Request) {
 
     if (courseErr) {
       return jsonResponse(
-        { success: false, error: `Database error checking course: ${courseErr.message}` },
+        { success: false, error: 'Database error checking course.' },
         { status: 500 }
       )
     }
@@ -152,7 +150,7 @@ export async function POST(req: Request) {
         user = await findUserByEmail(admin, normalizedEmail)
         if (!user?.id) {
           return jsonResponse(
-            { success: false, error: `Failed to invite or resolve learner account: ${createErr?.message}` },
+            { success: false, error: 'Failed to invite or resolve learner account.' },
             { status: 500 }
           )
         }
@@ -202,7 +200,7 @@ export async function POST(req: Request) {
 
     if (grantError || !Array.isArray(grantData) || !grantData[0]?.enrollment_id) {
       return jsonResponse(
-        { success: false, error: `Failed to grant course access: ${grantError?.message || 'No enrollment returned.'}` },
+        { success: false, error: 'Failed to grant course access.' },
         { status: 500 }
       )
     }
@@ -222,9 +220,9 @@ export async function POST(req: Request) {
       message: `Successfully granted access to ${course.title || course.id}.`,
     })
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error'
+    console.error('[bundle-enroll] unexpected error', err instanceof Error ? err.name : 'Error')
     return jsonResponse(
-      { success: false, error: `Unexpected error during course enrollment: ${message}` },
+      { success: false, error: 'Unexpected error during course enrollment.' },
       { status: 500 }
     )
   }

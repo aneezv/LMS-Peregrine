@@ -77,3 +77,52 @@ test('POST /api/bundles/enroll rejects missing required fields', async () => {
   assert.equal(data2.success, false)
   assert.match(data2.error, /course_id/)
 })
+function enrollRequest(token, body = { order_id: 'PRGN-TEST-002', course_id: '23c9297a-a4c2-4237-baa7-244646de1662' }) {
+  return new Request('http://localhost/api/bundles/enroll', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  })
+}
+
+test('POST /api/bundles/enroll accepts the storefront LMS_API_KEY (passes auth, then validates body)', async () => {
+  const prev = { ...process.env }
+  try {
+    delete process.env.LMS_ENROLLMENT_SECRET
+    process.env.LMS_API_KEY = 'storefront_lms_api_key_value_at_least_32_chars'
+    const res = await POST(enrollRequest('storefront_lms_api_key_value_at_least_32_chars'))
+    assert.equal(res.status, 400, 'authenticated; rejected only for the missing email')
+  } finally {
+    process.env = prev
+  }
+})
+
+test('POST /api/bundles/enroll never accepts a Supabase service-role key as a bearer token', async () => {
+  const prev = { ...process.env }
+  try {
+    delete process.env.LMS_ENROLLMENT_SECRET
+    delete process.env.LMS_API_KEY
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service_role_key_must_never_authorize_storefront_calls'
+    process.env.LMS_SERVICE_ROLE_KEY = 'lms_service_role_key_must_never_authorize_storefront'
+    process.env.NODE_ENV = 'production'
+    for (const token of [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.LMS_SERVICE_ROLE_KEY, 'storefront-development-handoff-secret-key-32b-min']) {
+      const res = await POST(enrollRequest(token))
+      assert.equal(res.status, 401)
+    }
+  } finally {
+    process.env = prev
+  }
+})
+
+test('POST /api/bundles/enroll ignores secrets shorter than 32 characters', async () => {
+  const prev = { ...process.env }
+  try {
+    delete process.env.LMS_ENROLLMENT_SECRET
+    process.env.LMS_API_KEY = 'short'
+    process.env.NODE_ENV = 'production'
+    const res = await POST(enrollRequest('short'))
+    assert.equal(res.status, 401)
+  } finally {
+    process.env = prev
+  }
+})

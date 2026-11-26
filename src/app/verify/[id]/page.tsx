@@ -39,15 +39,15 @@ export default async function CertificateVerifyPage({ params }: { params: Promis
         <div className="text-left bg-slate-50 rounded-xl p-5 space-y-3 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-500">Recipient:</span>
-            <span className="font-semibold text-slate-800">{(cert.profiles as any)?.full_name ?? '—'}</span>
+            <span className="font-semibold text-slate-800">{(cert.profiles as { full_name?: string | null } | null)?.full_name ?? '—'}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Course:</span>
-            <span className="font-semibold text-slate-800">{(cert.courses as any)?.title ?? '—'}</span>
+            <span className="font-semibold text-slate-800">{(cert.courses as { title?: string | null } | null)?.title ?? '—'}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Instructor:</span>
-            <span className="font-semibold text-slate-800">{((cert.courses as any)?.profiles as any)?.full_name ?? '—'}</span>
+            <span className="font-semibold text-slate-800">{((cert.courses as { profiles?: { full_name?: string | null } | null } | null)?.profiles)?.full_name ?? '—'}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Issued:</span>

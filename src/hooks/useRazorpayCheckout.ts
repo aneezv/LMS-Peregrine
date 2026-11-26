@@ -109,8 +109,16 @@ export function useRazorpayCheckout() {
       }),
     })
     const orderJson = (await orderRes.json().catch(() => null)) as
-      | { order_id: string; amount: number; currency: string; key_id: string; error?: string }
+      | { order_id: string; amount: number; currency: string; key_id: string; error?: string; redirect_to?: string }
       | null
+
+    // Course is sold on the central storefront: send the buyer there (no LMS charge is created).
+    if (orderRes.status === 409 && orderJson?.redirect_to && /^https:\/\/(www\.)?peregrineacademy\.in\//.test(orderJson.redirect_to)) {
+      busyRef.current = false
+      setBusy(false)
+      window.location.assign(orderJson.redirect_to)
+      return { ok: false, reason: 'error', message: 'redirected_to_storefront' }
+    }
 
     if (!orderRes.ok || !orderJson?.order_id) {
       busyRef.current = false

@@ -218,7 +218,8 @@ BEGIN
       WHEN public.enrollments.access_expires_at IS NULL THEN NULL
       ELSE greatest(public.enrollments.access_expires_at, EXCLUDED.access_expires_at)
     END
-  RETURNING id, access_expires_at
+  -- Qualified: the RETURNS TABLE output column "access_expires_at" would otherwise be ambiguous.
+  RETURNING public.enrollments.id, public.enrollments.access_expires_at
     INTO v_enrollment_id, v_actual_expiry;
 
   RETURN QUERY SELECT v_enrollment_id, v_actual_expiry, (v_inserted = 0);

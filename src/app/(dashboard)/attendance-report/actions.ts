@@ -72,7 +72,7 @@ export async function fetchAttendanceSessionList(filters: AttendanceReportFilter
   const sessionType = normalizeSessionType(filters.sessionType)
   const presence = filters.presence ?? 'all'
 
-  let modsQuery = supabase
+  const modsQuery = supabase
     .from('modules')
     .select('id, title, type, week_index, course_id, sort_order')
     .in('course_id', courseIdsForModules)
@@ -133,6 +133,7 @@ export async function fetchAttendanceSessionList(filters: AttendanceReportFilter
   const fromIso = parseDayStartIso(filters.fromDate ?? '')
   const toIso = parseDayEndIso(filters.toDate ?? '')
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST builder generics differ per select()
   function applyRosterFilters(q: any, moduleIdsList: string[]) {
     let rosterQuery = q.in('module_id', moduleIdsList)
     if (presence === 'present') rosterQuery = rosterQuery.eq('is_present', true)
@@ -335,6 +336,7 @@ export async function fetchAttendanceModuleDetail({
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST builder generics differ per select()
   function applyDetailFilters(q: any) {
     let rosterQuery = q.eq('module_id', moduleId)
     if (presence === 'present') rosterQuery = rosterQuery.eq('is_present', true)

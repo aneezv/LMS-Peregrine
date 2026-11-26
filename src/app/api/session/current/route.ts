@@ -27,7 +27,7 @@ export async function GET(req: Request) {
       .in('id', courseIds)
     if (!cErr && courses) {
       for (const c of courses) {
-        if (c?.id) titlesById.set(c.id, (c as any).title ?? '')
+        if (c?.id) titlesById.set(c.id, (c as { title?: string | null }).title ?? '')
       }
     }
   }

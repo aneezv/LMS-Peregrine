@@ -118,7 +118,7 @@ export async function GET(req: Request) {
       .in('id', courseIds)
     if (!cErr && courses) {
       for (const c of courses) {
-        if (c?.id) courseCodeById.set(c.id, (c as any).course_code ?? '')
+        if (c?.id) courseCodeById.set(c.id, (c as { course_code?: string | null }).course_code ?? '')
       }
     }
   }

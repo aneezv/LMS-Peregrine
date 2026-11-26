@@ -168,6 +168,7 @@ export async function recordIdCardAttendanceScan(input: {
     return { ok: false, code: 'RPC_ERROR', message: error.message }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RPC returns untyped JSON; shape validated by res.ok
   const res = data as any
   if (!res.ok) {
     return { ok: false, code: res.code, message: res.message }

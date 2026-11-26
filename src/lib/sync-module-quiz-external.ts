@@ -30,8 +30,8 @@ export async function syncQuizAndExternalForModules(
     supabase.from('quiz_questions').delete().in('module_id', moduleIds)
   ])
 
-  const allExternalRows: any[] = []
-  const allQRows: any[] = []
+  const allExternalRows: Record<string, unknown>[] = []
+  const allQRows: Record<string, unknown>[] = []
   const qMap = new Map<string, QuizQuestionRow[]>()
 
   for (const m of moduleData) {
@@ -79,7 +79,7 @@ export async function syncQuizAndExternalForModules(
 
     if (qErr || !insertedQs) throw qErr ?? new Error('Failed to insert quiz questions')
 
-    const allORows: any[] = []
+    const allORows: Record<string, unknown>[] = []
     for (const qRow of insertedQs) {
       const originalQs = qMap.get(qRow.module_id)
       const originalQ = originalQs?.find(oq => oq.prompt.trim() === qRow.prompt)
