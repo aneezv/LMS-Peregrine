@@ -1,12 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import { SerwistProvider } from "./serwist-provider";
 import "./globals.css";
-import Script from "next/script";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryProvider } from "@/components/providers/QueryProvider";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 const APP_NAME = "Peregrine LMS";
 const APP_DEFAULT_TITLE = "Peregrine T&C | LMS";
@@ -59,17 +55,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <Script type="text/javascript" id="microsoft-clarity" strategy="afterInteractive">
-          {`
-          (function(c,l,a,r,i,t,y){
-            c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments) };
-          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-          })(window, document, "clarity", "script", "w89638exzo");
-          `}
-        </Script>
       </head>
-      <body className={inter.variable}>
+      <body>
         <QueryProvider>
           <SerwistProvider swUrl="/serwist/sw.js">{children}</SerwistProvider>
           <Toaster richColors position="top-right" />

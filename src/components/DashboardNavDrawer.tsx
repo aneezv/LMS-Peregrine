@@ -16,6 +16,7 @@ import {
   Home,
   LogOut,
   Menu,
+  Package,
   PlusCircle,
   QrCode,
   ScanLine,
@@ -55,6 +56,7 @@ export type NavItem = {
     | 'aiExternal'
     | 'addInstructor'
     | 'coupons'
+    | 'bundles'
     | 'streak'
     | 'settings'
     | 'notifications'
@@ -96,6 +98,8 @@ export function iconFor(icon: NavItem['icon']) {
       return <UserPlus className="h-4 w-4" />
     case 'coupons':
       return <Tag className="h-4 w-4" />
+    case 'bundles':
+      return <Package className="h-4 w-4" />
     case 'streak':
       return <Flame className="h-4 w-4" />
     case 'settings':

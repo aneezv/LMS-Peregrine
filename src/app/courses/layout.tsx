@@ -61,6 +61,7 @@ export default async function CoursesLayout({
         [
           ...(isInstructor ? [{ href: '/admin/courses/new', label: 'Create Course', icon: 'createCourse' as const }] : []),
           ...(isAdmin ? [{ href: '/admin/add-instructor', label: 'Add Instructor', icon: 'addInstructor' as const }] : []),
+          ...(isAdmin ? [{ href: '/admin/bundles', label: 'Bundle Orders', icon: 'bundles' as const }] : []),
         ],
         [
           ...(isInstructor ? [{ href: '/attendance/learner-id-lookup', label: 'Learner ID Lookup', icon: 'learnerIdLookup' as const }] : []),

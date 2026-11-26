@@ -3,16 +3,16 @@ import { createClient } from '@/utils/supabase/server'
 import { requireAdminApi } from '@/utils/supabase/admin'
 import { amountInPaise, finalPrice } from '@/lib/course-price'
 import { validateCouponForCourse, type CourseRow } from '@/lib/coupons'
+import { razorpayCredentials } from '@/lib/bundles-server'
 
 export const runtime = 'nodejs'
 
 type Body = { course_id?: string; coupon_code?: string }
 
 export async function POST(req: Request) {
-  const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID
-  const keySecret = process.env.RAZORPAY_KEY_SECRET
-  if (!keyId || !keySecret) {
-    return NextResponse.json({ error: 'Razorpay not configured.' }, { status: 500 })
+  const credentials = razorpayCredentials()
+  if (!credentials) {
+    return NextResponse.json({ error: 'Razorpay is not configured for this environment.' }, { status: 503 })
   }
 
   let body: Body
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64')
+  const auth = Buffer.from(`${credentials.keyId}:${credentials.keySecret}`).toString('base64')
   const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
     headers: {
@@ -113,8 +113,17 @@ export async function POST(req: Request) {
   if (!rzpJson.id) {
     return NextResponse.json({ error: 'Razorpay returned no order id.' }, { status: 502 })
   }
+  if (Number(rzpJson.amount) !== amount || rzpJson.currency !== 'INR') {
+    console.error('[razorpay-order] gateway order did not match the local quote', {
+      order_id: rzpJson.id,
+      expected_amount: amount,
+      gateway_amount: rzpJson.amount,
+      gateway_currency: rzpJson.currency,
+    })
+    return NextResponse.json({ error: 'Payment gateway order did not match the checkout amount.' }, { status: 502 })
+  }
 
-  await admin.from('course_payments').insert({
+  const { error: ledgerError } = await admin.from('course_payments').insert({
     user_id: user.id,
     course_id: courseId,
     razorpay_order_id: rzpJson.id,
@@ -125,12 +134,19 @@ export async function POST(req: Request) {
     currency: 'INR',
     status: 'created',
   })
+  if (ledgerError) {
+    console.error('[razorpay-order] local order ledger insert failed', {
+      order_id: rzpJson.id,
+      error: ledgerError.message,
+    })
+    return NextResponse.json({ error: 'Could not prepare your payment order.' }, { status: 500 })
+  }
 
   return NextResponse.json({
     order_id: rzpJson.id,
     amount: rzpJson.amount ?? amount,
     currency: rzpJson.currency ?? 'INR',
-    key_id: keyId,
+    key_id: credentials.keyId,
     discount_paise: discountPaise,
     original_paise: originalPaise,
   })

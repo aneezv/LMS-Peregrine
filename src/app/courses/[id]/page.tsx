@@ -1,4 +1,5 @@
 import { createClient } from '@/utils/supabase/server'
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Award, BookOpen, CalendarDays, Check, IndianRupee, Info, User } from 'lucide-react'
 import EnrollButton from '@/components/EnrollButton'
@@ -10,6 +11,7 @@ import { toRenderableImageUrl } from '@/lib/drive-image'
 import { formatLocalDisplay } from '@/lib/timestamp'
 import { ROLES } from '@/lib/roles'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
@@ -31,6 +33,7 @@ import {
 import { cn } from '@/lib/utils'
 import { unwrapSingle } from '@/lib/catalog-courses'
 import { finalPrice, formatINR } from '@/lib/course-price'
+import { readBundleConfig } from '@/lib/bundles'
 
 export default async function CourseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -140,6 +143,20 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
   const coursePrice = Number((course as { price?: number | string }).price ?? 0) || 0
   const courseDiscount = Number((course as { discount_percent?: number | string }).discount_percent ?? 0) || 0
   const courseFinalPrice = finalPrice({ price: coursePrice, discount_percent: courseDiscount })
+
+  let bundleCta: { slug: string; title: string; pricePaise: number } | null = null
+  try {
+    const bundleConfig = readBundleConfig()
+    if (bundleConfig.salesEnabled && bundleConfig.readerEnabled && bundleConfig.courseId === id) {
+      bundleCta = {
+        slug: bundleConfig.slug,
+        title: bundleConfig.title,
+        pricePaise: bundleConfig.pricePaise,
+      }
+    }
+  } catch {
+    bundleCta = null
+  }
 
   const departmentName =
     unwrapSingle(
@@ -418,6 +435,22 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
             discountPercent={courseDiscount}
             isAuthenticated={isAuthenticated}
           />
+        )}
+
+        {bundleCta && !isCourseStaff && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 sm:p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+              Bundle option
+            </p>
+            <p className="mt-1 text-sm font-semibold text-slate-900">{bundleCta.title}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              Get this course plus the digital book for {formatINR(bundleCta.pricePaise / 100)}.
+              Existing course or book purchases reduce the price automatically.
+            </p>
+            <Button asChild className="mt-3 w-full" variant="outline">
+              <Link href={`/bundles/${bundleCta.slug}`}>View bundle and price</Link>
+            </Button>
+          </div>
         )}
 
         {isCourseStaff && (

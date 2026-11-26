@@ -6,7 +6,7 @@ import { createClient } from '@/utils/supabase/client'
 
 const RAZORPAY_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js'
 
-type RzpResponse = {
+export type RzpResponse = {
   razorpay_order_id: string
   razorpay_payment_id: string
   razorpay_signature: string
