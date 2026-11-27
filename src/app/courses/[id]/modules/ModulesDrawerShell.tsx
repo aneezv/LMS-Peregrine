@@ -22,9 +22,7 @@ export default function ModulesDrawerShell({
     staleTime: Infinity,
   }).data
 
-  useEffect(() => {
-    if (quizInProgress && open) setOpen(false)
-  }, [quizInProgress, open])
+  if (quizInProgress && open) setOpen(false)
 
   useEffect(() => {
     if (!open) return

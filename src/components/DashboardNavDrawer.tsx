@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
 import {
@@ -113,6 +113,16 @@ export function iconFor(icon: NavItem['icon']) {
   }
 }
 
+function subscribeNoop() {
+  return () => {}
+}
+function getClientSnapshot() {
+  return true
+}
+function getServerSnapshot() {
+  return false
+}
+
 export default function DashboardNavDrawer({
   name,
   role,
@@ -128,11 +138,8 @@ export default function DashboardNavDrawer({
 }) {
   const open = useNavDrawer((s) => s.open)
   const setOpen = useNavDrawer((s) => s.setOpen)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  // true only on the client after hydration (false during SSR and the hydration pass)
+  const mounted = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot)
 
   useEffect(() => {
     if (!open) return

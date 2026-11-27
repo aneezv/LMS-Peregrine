@@ -127,13 +127,13 @@ ON CONFLICT DO NOTHING;
 -- Auth > Users > "Add User" (inviting via email is recommended)
 -- Or use: Authentication > Add user manually
 --
--- Email: admin@peregrine.lms / Password: Admin1234!
--- Email: instructor@peregrine.lms / Password: Instr1234!
--- Email: learner@peregrine.lms / Password: Learn1234!
 --
 -- Once created, run the SQL below to assign their roles:
 
 -- Assign 'admin' role
+-- Named test accounts: create them yourself with strong, unique passwords (local/staging only).
+-- Never create these accounts in production. Default passwords were removed from this file.
+
 UPDATE public.profiles
 SET role = 'admin', full_name = 'Platform Admin'
 WHERE id = (SELECT id FROM auth.users WHERE email = 'admin@peregrine.lms');

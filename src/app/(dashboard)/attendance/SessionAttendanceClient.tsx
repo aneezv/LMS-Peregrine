@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
 import { toast } from 'sonner'
@@ -42,10 +42,12 @@ export default function SessionAttendanceClient({
   const [modifiedRowIds, setModifiedRowIds] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
+  const [rowsSource, setRowsSource] = useState({ moduleId, initialRows })
+  if (rowsSource.moduleId !== moduleId || rowsSource.initialRows !== initialRows) {
+    setRowsSource({ moduleId, initialRows })
     setRows(normalizeRowsForEditing(initialRows))
     setModifiedRowIds(new Set())
-  }, [moduleId, initialRows])
+  }
 
   const submittedOnce = rows.some((r) => r.roster_submitted_at != null)
 

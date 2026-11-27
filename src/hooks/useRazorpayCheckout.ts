@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/utils/supabase/client'
+import { isAllowedStorefrontRedirect } from '@/lib/deployment-environment'
 
 const RAZORPAY_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js'
 
@@ -113,7 +114,11 @@ export function useRazorpayCheckout() {
       | null
 
     // Course is sold on the central storefront: send the buyer there (no LMS charge is created).
-    if (orderRes.status === 409 && orderJson?.redirect_to && /^https:\/\/(www\.)?peregrineacademy\.in\//.test(orderJson.redirect_to)) {
+    if (
+      orderRes.status === 409 &&
+      orderJson?.redirect_to &&
+      isAllowedStorefrontRedirect(orderJson.redirect_to, process.env.NEXT_PUBLIC_STOREFRONT_ORIGIN, process.env.NEXT_PUBLIC_SITE_URL)
+    ) {
       busyRef.current = false
       setBusy(false)
       window.location.assign(orderJson.redirect_to)

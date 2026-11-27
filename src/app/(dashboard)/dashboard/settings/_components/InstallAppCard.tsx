@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Download, CheckCircle, Info, Smartphone } from 'lucide-react'
 import { AppCard } from '@/components/ui/primitives'
 
@@ -15,22 +15,31 @@ function isIOS() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) && !(window as unknown as { MSStream?: unknown }).MSStream
 }
 
+function subscribeNoop() {
+  return () => {}
+}
+
+// Browser-only facts. Read after hydration (server snapshot is null), so SSR markup is unchanged.
+function getEnvironmentStatus(): Status | null {
+  // Already running as installed standalone PWA
+  if (window.matchMedia('(display-mode: standalone)').matches) return 'installed'
+  // iOS — beforeinstallprompt never fires
+  if (isIOS()) return 'ios'
+  return null
+}
+
+function getServerEnvironmentStatus(): Status | null {
+  return null
+}
+
 export default function InstallAppCard() {
-  const [status, setStatus] = useState<Status>('checking')
+  const environmentStatus = useSyncExternalStore(subscribeNoop, getEnvironmentStatus, getServerEnvironmentStatus)
+  const [eventStatus, setStatus] = useState<Status>('checking')
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null)
+  const status: Status = environmentStatus ?? eventStatus
 
   useEffect(() => {
-    // Already running as installed standalone PWA
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-      setStatus('installed')
-      return
-    }
-
-    // iOS — beforeinstallprompt never fires
-    if (isIOS()) {
-      setStatus('ios')
-      return
-    }
+    if (environmentStatus) return
 
     const handler = (e: Event) => {
       e.preventDefault()
@@ -56,7 +65,7 @@ export default function InstallAppCard() {
       window.removeEventListener('appinstalled', installedHandler)
       clearTimeout(timer)
     }
-  }, [])
+  }, [environmentStatus])
 
   const handleInstall = async () => {
     if (!promptEvent) return

@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { CheckCircle2, Loader2, Timer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -64,20 +64,17 @@ export default function VerifyForm({
   )
 
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS)
-  const lastResendSignal = useRef(0)
-
-  useEffect(() => {
-    const signal = (resendState.ok ? 1 : 0) + (resendState.error ? 2 : 0)
-    if (signal === 0 || signal === lastResendSignal.current) return
-    lastResendSignal.current = signal
-
+  const [lastResendSignal, setLastResendSignal] = useState(0)
+  const resendSignal = (resendState.ok ? 1 : 0) + (resendState.error ? 2 : 0)
+  if (resendSignal !== 0 && resendSignal !== lastResendSignal) {
+    setLastResendSignal(resendSignal)
     if (resendState.ok) {
       setCooldown(RESEND_COOLDOWN_SECONDS)
-      return
+    } else {
+      const wait = parseRateLimitSeconds(resendState.error)
+      if (wait) setCooldown(wait)
     }
-    const wait = parseRateLimitSeconds(resendState.error)
-    if (wait) setCooldown(wait)
-  }, [resendState])
+  }
 
   useEffect(() => {
     if (cooldown <= 0) return

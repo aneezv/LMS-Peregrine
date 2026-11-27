@@ -368,9 +368,9 @@ ON CONFLICT (course_id, learner_id) DO NOTHING;
 -- │ Create users in Dashboard (Authentication) with these emails first,
 -- │ or these UPDATEs are no-ops. Do NOT use weak passwords in production.
 -- └─────────────────────────────────────────────────────────────
--- admin@peregrine.lms    / Admin1234!
--- instructor@peregrine.lms / Instr1234!
--- learner@peregrine.lms  / Learn1234!
+
+-- Named test accounts: create them yourself with strong, unique passwords (local/staging only).
+-- Never create these accounts in production. Default passwords were removed from this file.
 
 UPDATE public.profiles
 SET role = 'admin', full_name = 'Platform Admin'

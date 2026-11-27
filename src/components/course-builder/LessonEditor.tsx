@@ -50,7 +50,7 @@ export function LessonEditor({
         </div>
         <h3 className="text-base font-semibold text-slate-800">No Lesson Selected</h3>
         <p className="mt-1 max-w-sm text-xs text-slate-500 leading-relaxed">
-          Select a lesson from the curriculum panel on the left to edit its content, schedule, and settings, or click "+ Add Lesson" in any section.
+          Select a lesson from the curriculum panel on the left to edit its content, schedule, and settings, or click &ldquo;+ Add Lesson&rdquo; in any section.
         </p>
       </div>
     )

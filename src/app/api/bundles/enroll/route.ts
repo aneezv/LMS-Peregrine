@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireAdminApi } from '../../../../utils/supabase/admin.ts'
 import { isValidEmail, normalizeEmail } from '../../../../lib/bundles.ts'
+import { checkCallerEnvironment, lmsDeploymentEnvironment, requestHost } from '../../../../lib/deployment-environment.ts'
 
 export const runtime = 'nodejs'
 
@@ -100,6 +101,14 @@ export async function POST(req: Request) {
   const normalizedEmail = normalizeEmail(email)
   const trimmedName = (name || '').trim()
 
+  // 2b. Refuse cross-environment calls before any side effect (staging storefront -> production
+  // LMS or the reverse). Separate secrets are the primary control; this is the second one.
+  const ownEnvironment = lmsDeploymentEnvironment(process.env, requestHost(req))
+  const environmentCheck = checkCallerEnvironment(ownEnvironment, req.headers.get('x-peregrine-environment'))
+  if (!environmentCheck.ok) {
+    return jsonResponse({ success: false, error: environmentCheck.error }, { status: 409 })
+  }
+
   // 3. Obtain Admin Supabase Client
   const adminGate = requireAdminApi()
   if (!adminGate.ok) {
@@ -188,7 +197,8 @@ export async function POST(req: Request) {
       }
     }
 
-    const courseUrl = `https://learn.peregrineacademy.in/courses/${course.id}`
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || 'https://learn.peregrineacademy.in').replace(/\/+$/, '')
+    const courseUrl = `${siteBase}/courses/${course.id}`
     const { data: grantData, error: grantError } = await admin.rpc(
       'grant_storefront_course_access',
       {

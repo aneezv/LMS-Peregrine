@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useTransition, useRef } from 'react'
+import { useEffect, useMemo, useState, useTransition, useRef } from 'react'
 import { fetchAttendanceModuleDetail, fetchAttendanceSessionList } from './actions'
 import type {
   AttendanceReportFilters,
@@ -116,7 +116,9 @@ export default function AttendanceReportClient({
   const [detailTotalCount, setDetailTotalCount] = useState(0)
 
   const detailFiltersRef = useRef(filters)
-  detailFiltersRef.current = filters
+  useEffect(() => {
+    detailFiltersRef.current = filters
+  }, [filters])
 
   async function loadDetailPage(courseId: string, moduleId: string, page: number, pageSize: number) {
     setDetailLoading(true)
