@@ -41,7 +41,19 @@ export function requestHost(req: Request): string | null {
   return normalizeHost(req.headers.get('x-forwarded-host')) || normalizeHost(req.headers.get('host')) || hostOfUrl(req.url)
 }
 
+/** Databases that only the production LMS may write to. Extend with PEREGRINE_PRODUCTION_DB_HOSTS. */
+export const KNOWN_PRODUCTION_DB_HOSTS = ['supabase.peregrinehub.com'] as const
+
+export function productionDbHosts(env: Env): string[] {
+  const extra = (env.PEREGRINE_PRODUCTION_DB_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)
+  return [...new Set([...KNOWN_PRODUCTION_DB_HOSTS, ...extra])]
+}
+
 export function lmsDeploymentEnvironment(env: Env, reqHost?: string | null): DeploymentEnvironment {
+  // A Vercel preview or development deployment is never the production LMS, even when it inherits
+  // the production variables (LMS previews may currently share the production configuration).
+  const vercelEnv = (env.VERCEL_ENV || '').trim().toLowerCase()
+  if (vercelEnv === 'preview' || vercelEnv === 'development') return 'staging'
   if (hostOfUrl(env.NEXT_PUBLIC_SITE_URL) === PRODUCTION_LMS_HOST) return 'production'
   if (!env.NEXT_PUBLIC_SITE_URL && normalizeHost(reqHost) === PRODUCTION_LMS_HOST) return 'production'
   return 'staging'
@@ -117,4 +129,33 @@ export function checkCallerEnvironment(own: DeploymentEnvironment, callerHeader:
   }
   if (caller === 'staging') return { ok: true }
   return { ok: false, error: 'Environment mismatch: this non-production LMS accepts only staging storefront calls.' }
+}
+
+export type IsolationResult =
+  | { ok: true; environment: DeploymentEnvironment }
+  | { ok: false; environment: DeploymentEnvironment; error: string }
+
+/**
+ * Data isolation. A non-production LMS may enrol learners or take payments only when it is explicitly
+ * scoped as staging (PEREGRINE_ENVIRONMENT=staging, Preview scope only) AND its database is not a
+ * known production database. The production LMS refuses a mis-scoped staging flag. Fails closed.
+ */
+export function checkLmsIsolation(env: Env, reqHost?: string | null): IsolationResult {
+  const environment = lmsDeploymentEnvironment(env, reqHost)
+  const declared = (env.PEREGRINE_ENVIRONMENT || '').trim().toLowerCase()
+  if (environment === 'production') {
+    if (declared && declared !== 'production') {
+      return { ok: false, environment, error: `PEREGRINE_ENVIRONMENT=${declared} is set on the production LMS; remove it from the Production scope.` }
+    }
+    return { ok: true, environment }
+  }
+  if (declared !== 'staging') {
+    return { ok: false, environment, error: 'This non-production LMS is not isolated: set PEREGRINE_ENVIRONMENT=staging and a staging Supabase project.' }
+  }
+  const dbHost = hostOfUrl(env.NEXT_PUBLIC_SUPABASE_URL)
+  if (!dbHost) return { ok: false, environment, error: 'This non-production LMS has no NEXT_PUBLIC_SUPABASE_URL.' }
+  if (productionDbHosts(env).includes(dbHost)) {
+    return { ok: false, environment, error: `This non-production LMS points at a production database (${dbHost}).` }
+  }
+  return { ok: true, environment }
 }

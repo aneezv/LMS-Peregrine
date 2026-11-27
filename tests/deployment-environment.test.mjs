@@ -5,6 +5,7 @@ import {
   resolveStorefrontCheckoutUrl,
   isAllowedStorefrontRedirect,
   checkCallerEnvironment,
+  checkLmsIsolation,
 } from '../src/lib/deployment-environment.ts'
 import { POST as enroll } from '../src/app/api/bundles/enroll/route.ts'
 
@@ -79,6 +80,46 @@ test('enroll refuses cross-environment calls before touching the database', asyn
     assert.equal((await enroll(enrollRequest('lms-staging.example.test', 'production'))).status, 409, 'production caller -> staging LMS refused')
     assert.equal((await enroll(enrollRequest('lms-staging.example.test', null))).status, 409, 'staging requires an explicit staging caller')
     assert.notEqual((await enroll(enrollRequest('lms-staging.example.test', 'staging'))).status, 409)
+  } finally {
+    process.env = prev
+  }
+})
+
+test('a Vercel preview is never the production LMS, even with inherited production variables', () => {
+  assert.equal(lmsDeploymentEnvironment({ ...PROD_SITE, VERCEL_ENV: 'preview' }, 'learn.peregrineacademy.in'), 'staging')
+  assert.equal(lmsDeploymentEnvironment({ ...PROD_SITE, VERCEL_ENV: 'development' }, null), 'staging')
+  assert.equal(lmsDeploymentEnvironment({ ...PROD_SITE, VERCEL_ENV: 'production' }, null), 'production')
+  assert.equal(resolveStorefrontCheckoutUrl({ ...PROD_SITE, VERCEL_ENV: 'preview' }, null, 'course').ok, false, 'a preview never sends buyers to the production storefront')
+})
+
+test('non-production LMS writes only when scoped as staging on a non-production database', () => {
+  const prodDb = { NEXT_PUBLIC_SUPABASE_URL: 'https://supabase.peregrinehub.com' }
+  const stagingDb = { NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co' }
+  assert.equal(checkLmsIsolation({ ...PROD_SITE, ...prodDb }, null).ok, true, 'production unchanged')
+  assert.equal(checkLmsIsolation({ ...PROD_SITE, ...prodDb, PEREGRINE_ENVIRONMENT: 'staging' }, null).ok, false, 'mis-scoped staging flag on production')
+  assert.equal(checkLmsIsolation({ ...PROD_SITE, ...prodDb, VERCEL_ENV: 'preview' }, null).ok, false, 'preview sharing production config')
+  assert.equal(checkLmsIsolation({ ...PROD_SITE, ...prodDb, VERCEL_ENV: 'preview', PEREGRINE_ENVIRONMENT: 'staging' }, null).ok, false, 'preview on the production database')
+  assert.equal(checkLmsIsolation({ ...STAGING_SITE, ...stagingDb, PEREGRINE_ENVIRONMENT: 'staging', PEREGRINE_PRODUCTION_DB_HOSTS: 'abcdefghijklmnop.supabase.co' }, null).ok, false, 'owner-listed production host')
+  assert.equal(checkLmsIsolation({ ...STAGING_SITE, PEREGRINE_ENVIRONMENT: 'staging' }, null).ok, false, 'no database configured')
+  assert.equal(checkLmsIsolation({ ...STAGING_SITE, ...stagingDb, PEREGRINE_ENVIRONMENT: 'staging' }, null).ok, true)
+})
+
+test('enroll on a preview that shares the production configuration fails closed before any database call', async () => {
+  const prev = { ...process.env }
+  try {
+    process.env.LMS_API_KEY = 'storefront_lms_api_key_value_at_least_32_chars'
+    delete process.env.LMS_ENROLLMENT_SECRET
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://learn.peregrineacademy.in'
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://supabase.peregrinehub.com'
+    process.env.VERCEL_ENV = 'preview'
+    delete process.env.PEREGRINE_ENVIRONMENT
+    const a = await enroll(enrollRequest('lms-peregrine-git-x.vercel.app', 'staging'))
+    assert.equal(a.status, 503)
+    assert.equal((await a.json()).code, 'ENV_NOT_ISOLATED')
+    process.env.PEREGRINE_ENVIRONMENT = 'staging'
+    const b = await enroll(enrollRequest('lms-peregrine-git-x.vercel.app', 'staging'))
+    assert.equal((await b.json()).code, 'ENV_NOT_ISOLATED', 'preview on the production database')
   } finally {
     process.env = prev
   }

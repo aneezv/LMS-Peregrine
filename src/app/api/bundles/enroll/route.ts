@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireAdminApi } from '../../../../utils/supabase/admin.ts'
 import { isValidEmail, normalizeEmail } from '../../../../lib/bundles.ts'
-import { checkCallerEnvironment, lmsDeploymentEnvironment, requestHost } from '../../../../lib/deployment-environment.ts'
+import { checkCallerEnvironment, checkLmsIsolation, lmsDeploymentEnvironment, requestHost } from '../../../../lib/deployment-environment.ts'
 
 export const runtime = 'nodejs'
 
@@ -108,7 +108,11 @@ export async function POST(req: Request) {
   if (!environmentCheck.ok) {
     return jsonResponse({ success: false, error: environmentCheck.error }, { status: 409 })
   }
-
+  const isolation = checkLmsIsolation(process.env, requestHost(req))
+  if (!isolation.ok) {
+    console.error(`[bundles/enroll] refused on this deployment: ${isolation.error}`)
+    return jsonResponse({ success: false, error: 'Enrollment is unavailable on this deployment.', code: 'ENV_NOT_ISOLATED' }, { status: 503 })
+  }
   // 3. Obtain Admin Supabase Client
   const adminGate = requireAdminApi()
   if (!adminGate.ok) {

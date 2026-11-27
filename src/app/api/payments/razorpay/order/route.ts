@@ -4,7 +4,7 @@ import { requireAdminApi } from '@/utils/supabase/admin'
 import { amountInPaise, finalPrice } from '@/lib/course-price'
 import { validateCouponForCourse, type CourseRow } from '@/lib/coupons'
 import { razorpayCredentials } from '@/lib/bundles-server'
-import { requestHost, resolveStorefrontCheckoutUrl } from '@/lib/deployment-environment'
+import { checkLmsIsolation, requestHost, resolveStorefrontCheckoutUrl } from '@/lib/deployment-environment'
 
 export const runtime = 'nodejs'
 
@@ -36,6 +36,14 @@ export async function POST(req: Request) {
   const peek = await req.clone().json().catch(() => null) as { course_id?: string } | null
   const redirect = storefrontRedirect(req, peek?.course_id?.trim())
   if (redirect) return redirect
+
+  // Previews currently inherit production Razorpay and Supabase settings: never take payments on a
+  // deployment that is not production and not isolated.
+  const isolation = checkLmsIsolation(process.env, requestHost(req))
+  if (!isolation.ok) {
+    console.error(`[lms-checkout] direct checkout refused on this deployment: ${isolation.error}`)
+    return NextResponse.json({ error: 'Checkout is temporarily unavailable. Please try again later.' }, { status: 503 })
+  }
 
   const credentials = razorpayCredentials()
   if (!credentials) {
