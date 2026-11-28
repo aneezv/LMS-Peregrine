@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input"
 import Image from "next/image"
 import Link from "next/link"
-import { login } from "@/app/login/actions"
+import { login, requestPasswordReset } from "@/app/login/actions"
 import LoginSubmitButton from "@/app/login/LoginSubmitButton"
 import { ErrorAlert } from "@/components/ui/error-alert"
 import { GoogleSignInButton } from "@/components/google-signin-button"
@@ -95,6 +95,9 @@ export function LoginForm({
               </Field>
               <Field>
                 <LoginSubmitButton />
+                <button formAction={requestPasswordReset} formNoValidate className="text-sm underline">
+                  Forgot password?
+                </button>
               </Field>
             </FieldGroup>
           </form>

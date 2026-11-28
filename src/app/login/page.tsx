@@ -8,6 +8,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
  * the message is visible on first paint — no toast hydration race.
  */
 const NOTICE_MESSAGES: Record<string, string> = {
+  password_ready: 'Password saved. Sign in with your email and new password.',
+  recovery_requested: 'If this address has an account, check your inbox for a password link.',
   auth_required: 'Please sign in to continue to checkout.',
   enroll_required: 'Please sign in to enroll in this course.',
   email_exists: 'An account with this email already exists. Sign in below to continue.',

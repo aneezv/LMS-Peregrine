@@ -24,3 +24,16 @@ export async function login(formData: FormData) {
   revalidatePath('/', 'layout')
   redirect(redirectTo)
 }
+
+export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get('email') ?? '').trim()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    redirect('/login?message=Enter%20your%20email%20address%20first.')
+  }
+  const supabase = await createClient()
+  const { error } = await supabase.auth.resetPasswordForEmail(email)
+  if (error && (error.status === 429 || !error.status || error.status >= 500)) {
+    redirect('/login?message=Please%20try%20again%20in%20a%20few%20minutes.')
+  }
+  redirect('/login?notice=recovery_requested')
+}
