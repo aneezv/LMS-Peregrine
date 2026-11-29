@@ -185,8 +185,8 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
                 <div className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
                   <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-600" aria-hidden />
                   <span>
-                    The AI tutor is a separate subscription and is <strong>not</strong> included in
-                    this bundle.
+                    The Reader includes an optional limited AI conversation preview. Provider
+                    availability and daily limits can vary; it is not a paid part of this bundle.
                   </span>
                 </div>
               </CardContent>
