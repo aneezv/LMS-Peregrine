@@ -1,3 +1,4 @@
+import { PEREGRINE_AI_ENABLED, PEREGRINE_AI_HREF } from '@/lib/peregrine-ai'
 import Link from 'next/link'
 import Image from 'next/image'
 import { LogOut, Sparkles } from 'lucide-react'
@@ -5,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import DashboardNavDrawer, { type NavLinkSections } from '@/components/DashboardNavDrawer'
 import NotificationBell from '@/components/notifications/NotificationBell'
 
-const PEREGRINE_AI_HREF = 'https://ai.peregrinehub.com/'
 
 export type SiteNavbarUser = {
   name: string
@@ -81,6 +81,7 @@ function AuthedActions({ user }: { user: SiteNavbarUser }) {
           {roleLabel}
         </span>
       </div>
+      {PEREGRINE_AI_ENABLED && (
       <a
         href={PEREGRINE_AI_HREF}
         target="_blank"
@@ -91,6 +92,7 @@ function AuthedActions({ user }: { user: SiteNavbarUser }) {
         <Sparkles className="h-4 w-4 shrink-0" />
         <span className="hidden text-sm font-semibold sm:inline">AI</span>
       </a>
+      )}
       <form action="/auth/signout" method="post" className="hidden sm:block">
         <button
           type="submit"

@@ -20,12 +20,14 @@ export default function EnrollButton({
   price = 0,
   discountPercent = 0,
   isAuthenticated = true,
+  storefrontHref = null,
 }: {
   courseId: string
   courseTitle?: string
   price?: number
   discountPercent?: number
   isAuthenticated?: boolean
+  storefrontHref?: string | null
 }) {
   // courseTitle retained for caller compatibility; checkout page derives its own.
   void courseTitle
@@ -95,6 +97,15 @@ export default function EnrollButton({
     : paid
       ? `Buy for ${formatINR(final)}`
       : 'Enroll now'
+
+  // Courses sold on the central storefront: purchase there, never through the paused LMS checkout.
+  if (paid && storefrontHref) {
+    return (
+      <Button asChild size="lg" className="w-full min-h-11">
+        <a href={storefrontHref}>{label}</a>
+      </Button>
+    )
+  }
 
   return (
     <Button

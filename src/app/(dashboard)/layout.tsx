@@ -1,4 +1,5 @@
 import { createClient } from '@/utils/supabase/server'
+import { PEREGRINE_AI_ENABLED, PEREGRINE_AI_HREF } from '@/lib/peregrine-ai'
 import { redirect } from 'next/navigation'
 import { DashboardLearnerWidgets } from '@/components/internship/DashboardLearnerWidgets'
 import { type NavLinkSections } from '@/components/DashboardNavDrawer'
@@ -7,7 +8,6 @@ import { SiteNavbar } from '@/components/site/SiteNavbar'
 import { LEARNER_PRIMARY_NAV } from '@/lib/nav'
 import { ROLES, isInstructorRole } from '@/lib/roles'
 
-const PEREGRINE_AI_HREF = 'https://ai.peregrinehub.com/'
 
 export default async function DashboardLayout({
   children,
@@ -49,7 +49,7 @@ export default async function DashboardLayout({
         ],
         [{ href: '/grading', label: 'Grading', icon: 'grading' }],
         [{ href: '/dashboard/settings', label: 'Settings', icon: 'settings' }],
-        [{ href: PEREGRINE_AI_HREF, label: 'Peregrine AI', icon: 'aiExternal', external: true }],
+        ...(PEREGRINE_AI_ENABLED ? [[{ href: PEREGRINE_AI_HREF, label: 'Peregrine AI', icon: 'aiExternal' as const, external: true }]] : []),
       ]
     : [
         [
@@ -80,7 +80,7 @@ export default async function DashboardLayout({
         [
           ...(isInstructor ? [{ href: '/admin/internship', label: 'Session Logs', icon: 'internship' as const }] : []),
           { href: '/dashboard/settings', label: 'Settings', icon: 'settings' as const },
-          { href: PEREGRINE_AI_HREF, label: 'Peregrine AI', icon: 'aiExternal', external: true },
+          ...(PEREGRINE_AI_ENABLED ? [{ href: PEREGRINE_AI_HREF, label: 'Peregrine AI', icon: 'aiExternal' as const, external: true }] : []),
         ],
       ]
 

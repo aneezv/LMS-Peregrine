@@ -1,3 +1,12 @@
-<p>Use this link to choose a new Peregrine Academy password.</p>
-<p><a href="{{ .SiteURL }}/login/set-password#type=recovery&amp;token_hash={{ .TokenHash }}">Reset my password</a></p>
-<p>If you did not ask for this email, you can ignore it.</p>
+<div style="margin:0;padding:24px;background:#f8f5ee;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#0f172a">
+  <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
+    <div style="background:#0f1b2d;padding:18px 24px;color:#e8c872;font-size:18px;font-weight:700">Peregrine Academy</div>
+    <div style="padding:24px;line-height:1.6;font-size:15px">
+      <h1 style="font-size:20px;margin:0 0 12px">Reset your password</h1>
+      <p>We received a request to set a new password for your Peregrine Academy account.</p>
+      <p style="margin:24px 0"><a href="{{ .SiteURL }}/login/set-password#type=recovery&amp;token_hash={{ .TokenHash }}" style="background:#0f1b2d;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;display:inline-block">Reset my password</a></p>
+      <p>If you did not ask for this, you can ignore this email. Your password will not change.</p>
+      <p style="color:#475569;font-size:13px">The link works once and expires. If it no longer works, open <a href="{{ .SiteURL }}/login">the sign-in page</a> and use “Forgot password?”. Help: hello@peregrinehub.com</p>
+    </div>
+  </div>
+</div>

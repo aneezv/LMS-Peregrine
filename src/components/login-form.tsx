@@ -110,8 +110,8 @@ export function LoginForm({
         </CardContent>
       </Card>
       <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        By clicking continue, you agree to our <a href="https://peregrineacademy.in/terms-and-conditions">Terms of Service</a>{" "}
+        and <a href="https://peregrineacademy.in/privacy-policy">Privacy Policy</a>.
       </FieldDescription>
     </div>
   )

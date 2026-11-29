@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft, BookOpen, Clock, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
+import { headers } from 'next/headers'
+import { storefrontCourseUrl } from '@/lib/storefront-course-sale'
 import { finalPrice, formatINR } from '@/lib/course-price'
 import { CheckoutForm } from '@/components/checkout/CheckoutForm'
 import { toRenderableImageUrl } from '@/lib/drive-image'
@@ -23,6 +25,8 @@ export default async function CheckoutPage({
   params: Promise<{ courseId: string }>
 }) {
   const { courseId } = await params
+  const storefrontHref = storefrontCourseUrl(process.env, (await headers()).get('host'), courseId)
+  if (storefrontHref) redirect(storefrontHref)
   const supabase = await createClient()
   const {
     data: { user },

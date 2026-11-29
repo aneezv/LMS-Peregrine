@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Award, BookOpen, CalendarDays, Check, IndianRupee, Info, User } from 'lucide-react'
 import EnrollButton from '@/components/EnrollButton'
+import { headers } from 'next/headers'
+import { storefrontCourseUrl } from '@/lib/storefront-course-sale'
 import CourseManageBar from '@/components/CourseManageBar'
 import ExpandableText from '@/components/ExpandableText'
 import { groupModulesBySection } from '@/lib/course-modules'
@@ -344,6 +346,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
   }
 
   const showEnrollButton = !isCourseStaff && !isEnrolled
+  const storefrontHref = storefrontCourseUrl(process.env, (await headers()).get('host'), id)
 
   const mobileTitleBlock = (
     <div className="flex flex-col gap-2">
@@ -434,6 +437,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
             price={coursePrice}
             discountPercent={courseDiscount}
             isAuthenticated={isAuthenticated}
+            storefrontHref={storefrontHref}
           />
         )}
 
@@ -492,6 +496,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
             price={coursePrice}
             discountPercent={courseDiscount}
             isAuthenticated={isAuthenticated}
+            storefrontHref={storefrontHref}
           />
           ) : undefined
         }
