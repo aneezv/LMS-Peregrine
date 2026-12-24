@@ -6,6 +6,8 @@ import type { InstructorSummary, LearnerSummary } from './_types'
 import CoordinatorDashboard from './_components/CoordinatorDashboard'
 import InstructorDashboard from './_components/InstructorDashboard'
 import LearnerDashboard from './_components/LearnerDashboard'
+import LearningPackageCard from './_components/LearningPackageCard'
+import { formatAccessEnd, learningPackageEnabled, SPOKEN_ARABIC_COURSE_ID } from '@/lib/learning-package'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -59,5 +61,17 @@ export default async function DashboardPage() {
   }
 
   const summary = rpcData as LearnerSummary
-  return <LearnerDashboard name={name} summary={summary} />
+  const ownsCourse = learningPackageEnabled() && (summary.enrolled_courses ?? []).some((c) => c.id === SPOKEN_ARABIC_COURSE_ID)
+  if (!ownsCourse) return <LearnerDashboard name={name} summary={summary} />
+
+  const { data: enrolment } = await supabase
+    .from('enrollments').select('access_expires_at')
+    .eq('learner_id', user.id).eq('course_id', SPOKEN_ARABIC_COURSE_ID).maybeSingle()
+  if (!enrolment) return <LearnerDashboard name={name} summary={summary} />
+  return (
+    <>
+      <LearnerDashboard name={name} summary={summary} />
+      <div className="px-2 pb-4"><LearningPackageCard accessEnds={formatAccessEnd(enrolment.access_expires_at)} /></div>
+    </>
+  )
 }
