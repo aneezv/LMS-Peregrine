@@ -63,7 +63,7 @@ export default async function LearningPackagePage() {
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-        <p>The stories use Arabic text with English meanings. If you cannot read Arabic yet, start with the course and the story audio.</p>
+        <p>The stories are in Arabic. Key words are explained in English; the stories are not fully translated. If you cannot read Arabic yet, start with the course and the story audio.</p>
         <p className="mt-2">The AI Tutor is an optional preview inside the Reader. It has a daily limit, may be unavailable, and is not part of your purchase. <a className="font-semibold text-blue-600 underline" href={`${READER_URL}/#ai-tutor`} target="_blank" rel="noopener noreferrer">Practise with AI</a></p>
         <p className="mt-2">Need help? <a className="font-semibold text-blue-600 underline" href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp +91 70127 56374</a></p>
       </section>
