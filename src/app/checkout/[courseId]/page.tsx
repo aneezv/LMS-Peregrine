@@ -131,7 +131,7 @@ export default async function CheckoutPage({
                     ) : null}
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5" />
-                      Lifetime access
+                      One year of access
                     </span>
                   </div>
 

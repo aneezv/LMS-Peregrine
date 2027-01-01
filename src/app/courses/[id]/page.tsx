@@ -417,6 +417,12 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
                   )}
                 </p>
               )}
+              {/* New buyers only: learners already enrolled keep the terms they bought. */}
+              {showEnrollButton && courseFinalPrice > 0 && storefrontHref ? (
+                <p className="mt-0.5 text-xs text-slate-600">
+                  One payment. One year of access. No automatic renewal.
+                </p>
+              ) : null}
             </div>
           </div>
         </div>

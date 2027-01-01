@@ -167,7 +167,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
                       <Badge variant="secondary">{price(config.bookValuePaise)} value</Badge>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                      Lifetime access to the interactive book in the Khaliji Arabic reader.
+                      One year of access to the interactive book in the Khaliji Arabic reader.
                     </p>
                   </div>
                 </div>
